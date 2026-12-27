@@ -1,0 +1,45 @@
+name: QBS Mobile tests
+on:
+  push:
+    paths:
+      - 'projects/qbs-mobile/**'
+      - '.github/workflows/qbs-mobile-tests.yml'
+  pull_request:
+    paths:
+      - 'projects/qbs-mobile/**'
+      - '.github/workflows/qbs-mobile-tests.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Reconstruct source bundle
+        working-directory: projects/qbs-mobile
+        run: base64 -d QBS_Mobile_Core_v0.1.1.tar.xz.b64 | tar -xJf -
+      - name: Compile
+        working-directory: projects/qbs-mobile
+        run: python -m py_compile *.py
+      - name: Unit tests
+        working-directory: projects/qbs-mobile
+        run: python -m unittest discover -s tests -v
+      - name: Isolated installer smoke test
+        working-directory: projects/qbs-mobile
+        shell: bash
+        run: |
+          tmp_home="$(mktemp -d)"
+          trap 'rm -rf "$tmp_home"' EXIT
+          HOME="$tmp_home" \
+            QBS_APP_HOME="$tmp_home/.local/share/qbs-mobile" \
+            QBS_HOME="$tmp_home/qbs-mobile" \
+            QBS_BIN_HOME="$tmp_home/.local/bin" \
+            QBS_PROFILE="$tmp_home/.profile" \
+            bash ./install.sh
+          HOME="$tmp_home" \
+            QBS_APP_HOME="$tmp_home/.local/share/qbs-mobile" \
+            QBS_HOME="$tmp_home/qbs-mobile" \
+            PATH="$tmp_home/.local/bin:$PATH" \
+            "$tmp_home/.local/bin/qbs" status
