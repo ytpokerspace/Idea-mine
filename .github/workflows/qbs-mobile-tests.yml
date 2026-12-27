@@ -26,3 +26,20 @@ jobs:
       - name: Unit tests
         working-directory: projects/qbs-mobile
         run: python -m unittest discover -s tests -v
+      - name: Isolated installer smoke test
+        working-directory: projects/qbs-mobile
+        shell: bash
+        run: |
+          tmp_home="$(mktemp -d)"
+          trap 'rm -rf "$tmp_home"' EXIT
+          HOME="$tmp_home" \
+            QBS_APP_HOME="$tmp_home/.local/share/qbs-mobile" \
+            QBS_HOME="$tmp_home/qbs-mobile" \
+            QBS_BIN_HOME="$tmp_home/.local/bin" \
+            QBS_PROFILE="$tmp_home/.profile" \
+            bash ./install.sh
+          HOME="$tmp_home" \
+            QBS_APP_HOME="$tmp_home/.local/share/qbs-mobile" \
+            QBS_HOME="$tmp_home/qbs-mobile" \
+            PATH="$tmp_home/.local/bin:$PATH" \
+            "$tmp_home/.local/bin/qbs" status
